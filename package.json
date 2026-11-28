@@ -1,6 +1,6 @@
 {
 	"name": "burying-beetle",
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"description": "Drops out-of-order and stale events per entity and keeps deleted entities deleted: version watermarks and tombstones over any store, checked atomically. No runtime dependencies.",
 	"type": "module",
 	"sideEffects": false,
