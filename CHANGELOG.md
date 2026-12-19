@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-19
+
+### Miscellaneous Tasks
+
+- Bump postgres from 4.1.1 to 4.2.0
+- Bump actions/setup-node from 7.1.0 to 7.2.0
+- Bump lefthook from 2.2.4 to 2.3.1
+- Bump lefthook from 2.3.1 to 2.3.2
+- Bump typescript-eslint from 8.74.0 to 8.75.0
+- Bump postgres from 4.2.0 to 4.3.0
+- Bump @types/node from 26.6.11 to 26.6.12
+- Bump eslint from 10.16.0 to 10.17.0
+- [**breaking**] Move to Bun 1.5, Biome, TypeScript 7.1 and Node 26 LTS
+- Force LF line endings so Biome passes on Windows
+
 ## [0.0.1] - 2026-11-28
 
 ### Documentation
