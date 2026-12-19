@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 
 import { decide, recordFor } from "../index.js";
 import { ev, live, refusal, rules, tomb } from "./helpers.js";
@@ -66,7 +66,10 @@ test("a tombstone from the future, after the clock went backwards, holds", () =>
 });
 
 test("expiry never applies to a live record", () => {
-	assert.equal(decide(live(5), ev(4), rules({ tombstoneExpiry: 1, now: Number.MAX_SAFE_INTEGER })), "stale");
+	assert.equal(
+		decide(live(5), ev(4), rules({ tombstoneExpiry: 1, now: Number.MAX_SAFE_INTEGER })),
+		"stale",
+	);
 });
 
 test("tuples compare left to right", () => {
@@ -87,7 +90,9 @@ test("a tuple of a different length is version-shape-mismatch, naming the entity
 	assert.throws(() => decide(live(1), ev([1, 0]), rules()), refusal("version-shape-mismatch"));
 	assert.throws(
 		() => decide(live([1, 0]), ev(1), rules()),
-		(error: unknown) => refusal("version-shape-mismatch")(error) && (error as { entity: unknown }).entity !== undefined
+		(error: unknown) =>
+			refusal("version-shape-mismatch")(error) &&
+			(error as { entity: unknown }).entity !== undefined,
 	);
 });
 
@@ -96,8 +101,16 @@ test("a different length against an expired tombstone applies, since nothing cou
 });
 
 test("recordFor writes a live record for a write and a dated tombstone for a delete", () => {
-	assert.deepEqual(recordFor(ev(3), rules({ now: 42 })), { version: [3n], deleted: false, deletedAt: undefined });
-	assert.deepEqual(recordFor(ev(3, "delete"), rules({ now: 42 })), { version: [3n], deleted: true, deletedAt: 42 });
+	assert.deepEqual(recordFor(ev(3), rules({ now: 42 })), {
+		version: [3n],
+		deleted: false,
+		deletedAt: undefined,
+	});
+	assert.deepEqual(recordFor(ev(3, "delete"), rules({ now: 42 })), {
+		version: [3n],
+		deleted: true,
+		deletedAt: 42,
+	});
 });
 
 test("recordFor copies the version, so changing the event afterwards cannot change a stored record", () => {

@@ -24,11 +24,17 @@ export class MemoryStore implements Store {
 
 	constructor(options: MemoryStoreOptions) {
 		if (typeof options !== "object" || options === null) {
-			throw new BuryingBeetleError("invalid-options", "MemoryStore options are required; maxEntries has no default");
+			throw new BuryingBeetleError(
+				"invalid-options",
+				"MemoryStore options are required; maxEntries has no default",
+			);
 		}
 		const { maxEntries } = options;
 		if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) {
-			throw new BuryingBeetleError("invalid-options", `MemoryStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`);
+			throw new BuryingBeetleError(
+				"invalid-options",
+				`MemoryStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`,
+			);
 		}
 		this.#maxEntries = maxEntries;
 	}
@@ -47,10 +53,14 @@ export class MemoryStore implements Store {
 		if (stored === undefined) {
 			if (this.#size >= this.#maxEntries) this.#dropExpired(rules);
 			if (this.#size >= this.#maxEntries) {
-				throw new BuryingBeetleError("store-full", `MemoryStore holds ${this.#maxEntries} records, its maxEntries`, {
-					scope: event.scope,
-					id: event.id,
-				});
+				throw new BuryingBeetleError(
+					"store-full",
+					`MemoryStore holds ${this.#maxEntries} records, its maxEntries`,
+					{
+						scope: event.scope,
+						id: event.id,
+					},
+				);
 			}
 			this.#size++;
 		}

@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 
 import { Guard, MemoryStore } from "../index.js";
 
@@ -20,9 +20,13 @@ const events = {
 };
 
 function guard(): Guard {
-	return new Guard({ store: new MemoryStore({ maxEntries: 100 }), now: () => at("2026-11-29T10:02:00Z") });
+	return new Guard({
+		store: new MemoryStore({ maxEntries: 100 }),
+		now: () => at("2026-11-29T10:02:00Z"),
+	});
 }
-const send = (g: Guard, e: (typeof events)[keyof typeof events]): Promise<string> => g.advance({ scope: "github:octo/repo", id: issue, ...e });
+const send = (g: Guard, e: (typeof events)[keyof typeof events]): Promise<string> =>
+	g.advance({ scope: "github:octo/repo", id: issue, ...e });
 
 test("an edit delivered after the delete does not bring the issue back", async () => {
 	const g = guard();
@@ -47,5 +51,6 @@ test("the opened event arriving last is stale", async () => {
 test("the delete arriving first still leaves a tombstone for everything after it", async () => {
 	const g = guard();
 	assert.equal(await send(g, events.deleted), "apply");
-	for (const e of [events.opened, events.firstEdit, events.secondEditSameSecond]) assert.equal(await send(g, e), "deleted");
+	for (const e of [events.opened, events.firstEdit, events.secondEditSameSecond])
+		assert.equal(await send(g, e), "deleted");
 });

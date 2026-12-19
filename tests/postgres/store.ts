@@ -13,7 +13,14 @@
 
 import type { TransactionSql } from "postgres";
 
-import { decide, recordFor, type Decision, type Rules, type Store, type StoreEvent } from "../../index.js";
+import {
+	type Decision,
+	decide,
+	type Rules,
+	recordFor,
+	type Store,
+	type StoreEvent,
+} from "../../index.js";
 
 /**
  * Builds a store on an open transaction. Run your own write in the same
@@ -27,17 +34,19 @@ export function postgresStore(tx: TransactionSql): Store {
 	return {
 		async advance(event: StoreEvent, rules: Rules): Promise<Decision> {
 			await tx`SELECT pg_advisory_xact_lock(hashtext(${event.scope}), hashtext(${event.id}))`;
-			const [row] = await tx<{ version: string[]; deleted: boolean; deleted_at: string | null }[]>`
+			const [row] = await tx<
+				{ version: string[]; deleted: boolean; deleted_at: string | null }[]
+			>`
 				SELECT version::text[] AS version, deleted, deleted_at::text AS deleted_at
 				FROM burying_beetle WHERE scope = ${event.scope} AND id = ${event.id}`;
 			const stored =
 				row === undefined
 					? undefined
 					: {
-						version: row.version.map((part) => BigInt(part)),
-						deleted: row.deleted,
-						deletedAt: row.deleted_at === null ? undefined : Number(row.deleted_at),
-					};
+							version: row.version.map((part) => BigInt(part)),
+							deleted: row.deleted,
+							deletedAt: row.deleted_at === null ? undefined : Number(row.deleted_at),
+						};
 			const decision = decide(stored, event, rules);
 			if (decision !== "apply") return decision;
 

@@ -26,7 +26,11 @@ import { compare } from "./version.js";
  * have different tuple lengths, except against an expired tombstone, which
  * counts as nothing stored.
  */
-export function decide(stored: StoredRecord | undefined, event: StoreEvent, rules: Rules): Decision {
+export function decide(
+	stored: StoredRecord | undefined,
+	event: StoreEvent,
+	rules: Rules,
+): Decision {
 	if (stored === undefined) return "apply";
 
 	if (stored.deleted && rules.tombstoneExpiry !== undefined) {
@@ -39,7 +43,7 @@ export function decide(stored: StoredRecord | undefined, event: StoreEvent, rule
 		throw new BuryingBeetleError(
 			"version-shape-mismatch",
 			`version has ${event.version.length} parts but the stored one has ${stored.version.length}`,
-			{ scope: event.scope, id: event.id }
+			{ scope: event.scope, id: event.id },
 		);
 	}
 

@@ -24,7 +24,11 @@ export class BuryingBeetleError extends Error {
 	/** The entity the refusal is about, when there is one. */
 	readonly entity: { scope: string; id: string } | undefined;
 
-	constructor(code: BuryingBeetleErrorCode, message: string, entity?: { scope: string; id: string }) {
+	constructor(
+		code: BuryingBeetleErrorCode,
+		message: string,
+		entity?: { scope: string; id: string },
+	) {
 		super(`burying-beetle: ${message}`);
 		this.code = code;
 		this.entity = entity;

@@ -16,14 +16,14 @@
 		"dist"
 	],
 	"engines": {
-		"bun": ">=1.4.5",
-		"node": ">=22"
+		"bun": ">=1.5.0",
+		"node": ">=26"
 	},
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json",
-		"lint": "eslint .",
-		"lint:fix": "eslint . --fix",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
 		"test": "bun run test:bun && bun run test:node",
 		"test:bun": "bun test",
 		"test:node": "node --import tsx --test \"tests/**/*.test.ts\"",
@@ -31,7 +31,8 @@
 		"docs": "typedoc",
 		"changelog": "git-cliff -o CHANGELOG.md",
 		"prepare": "lefthook install",
-		"test:postgres": "scripts/test-postgres.sh"
+		"test:postgres": "scripts/test-postgres.sh",
+		"format": "biome format --write ."
 	},
 	"keywords": [
 		"out-of-order",
@@ -55,20 +56,19 @@
 		"type": "git",
 		"url": "git+https://github.com/Smiduweorc/Burying-Beetle.git"
 	},
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
 		"@commitlint/cli": "21.3.0",
 		"@commitlint/config-conventional": "21.3.0",
-		"@eslint/js": "^10.0.1",
 		"@types/node": "26.6.12",
-		"eslint": "10.17.0",
 		"fast-check": "^4.11.0",
 		"git-cliff": "^2.14.2",
 		"lefthook": "2.3.2",
 		"postgres": "^4.1.1",
 		"tsx": "^4.23.15",
 		"typedoc": "^0.28.20",
-		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.74.0"
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"typescript7": "npm:typescript@^7.1.2"
 	}
 }

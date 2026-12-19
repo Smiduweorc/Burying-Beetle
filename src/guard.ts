@@ -62,20 +62,32 @@ export class Guard {
 		}
 		for (const key of Object.keys(options)) {
 			if (!["store", "unsafeAllowRecreate", "unsafeTombstoneExpiry", "now"].includes(key)) {
-				throw new BuryingBeetleError("invalid-options", `options has an unknown key "${key}"`);
+				throw new BuryingBeetleError(
+					"invalid-options",
+					`options has an unknown key "${key}"`,
+				);
 			}
 		}
 		const { store, unsafeAllowRecreate, unsafeTombstoneExpiry, now } = options;
 		if (typeof store !== "object" || store === null || typeof store.advance !== "function") {
-			throw new BuryingBeetleError("invalid-options", "store is required and must have an advance method");
-		}
-		if (unsafeAllowRecreate !== undefined && unsafeAllowRecreate !== true) {
-			throw new BuryingBeetleError("invalid-options", "unsafeAllowRecreate takes only true; leave it out for the default");
-		}
-		if (unsafeTombstoneExpiry !== undefined && (!Number.isSafeInteger(unsafeTombstoneExpiry) || unsafeTombstoneExpiry < 1)) {
 			throw new BuryingBeetleError(
 				"invalid-options",
-				`unsafeTombstoneExpiry must be whole milliseconds, at least 1, received ${String(unsafeTombstoneExpiry)}`
+				"store is required and must have an advance method",
+			);
+		}
+		if (unsafeAllowRecreate !== undefined && unsafeAllowRecreate !== true) {
+			throw new BuryingBeetleError(
+				"invalid-options",
+				"unsafeAllowRecreate takes only true; leave it out for the default",
+			);
+		}
+		if (
+			unsafeTombstoneExpiry !== undefined &&
+			(!Number.isSafeInteger(unsafeTombstoneExpiry) || unsafeTombstoneExpiry < 1)
+		) {
+			throw new BuryingBeetleError(
+				"invalid-options",
+				`unsafeTombstoneExpiry must be whole milliseconds, at least 1, received ${String(unsafeTombstoneExpiry)}`,
 			);
 		}
 		if (now !== undefined && typeof now !== "function") {
@@ -102,21 +114,34 @@ export class Guard {
 			}
 		}
 		const { scope, id, kind } = event;
-		if (typeof scope !== "string" || scope === "") throw new BuryingBeetleError("invalid-event", "scope must be a non-empty string");
-		if (typeof id !== "string" || id === "") throw new BuryingBeetleError("invalid-event", "id must be a non-empty string");
+		if (typeof scope !== "string" || scope === "")
+			throw new BuryingBeetleError("invalid-event", "scope must be a non-empty string");
+		if (typeof id !== "string" || id === "")
+			throw new BuryingBeetleError("invalid-event", "id must be a non-empty string");
 		if (kind !== "write" && kind !== "delete") {
-			throw new BuryingBeetleError("invalid-event", "kind must be \"write\" or \"delete\"", { scope, id });
+			throw new BuryingBeetleError("invalid-event", 'kind must be "write" or "delete"', {
+				scope,
+				id,
+			});
 		}
 		const version = normalize(event.version);
 		const now = this.#now();
-		if (!Number.isFinite(now)) throw new BuryingBeetleError("invalid-options", "now() returned a value that is not a finite number");
+		if (!Number.isFinite(now))
+			throw new BuryingBeetleError(
+				"invalid-options",
+				"now() returned a value that is not a finite number",
+			);
 
 		const decision = await this.#store.advance(
 			{ scope, id, version, kind },
-			{ allowRecreate: this.#allowRecreate, tombstoneExpiry: this.#tombstoneExpiry, now }
+			{ allowRecreate: this.#allowRecreate, tombstoneExpiry: this.#tombstoneExpiry, now },
 		);
 		if (!DECISIONS.includes(decision)) {
-			throw new BuryingBeetleError("nonconformant-store", `store.advance returned ${String(decision)}`, { scope, id });
+			throw new BuryingBeetleError(
+				"nonconformant-store",
+				`store.advance returned ${String(decision)}`,
+				{ scope, id },
+			);
 		}
 		return decision;
 	}

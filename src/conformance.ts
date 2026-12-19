@@ -11,7 +11,13 @@ export interface CheckStoreOptions {
 	scope: string;
 }
 
-type Step = { id: string; version: readonly bigint[]; kind: "write" | "delete"; rules?: Partial<Rules>; expect: Decision };
+type Step = {
+	id: string;
+	version: readonly bigint[];
+	kind: "write" | "delete";
+	rules?: Partial<Rules>;
+	expect: Decision;
+};
 
 /**
  * Runs the {@link Store} contract against a real store and throws
@@ -38,11 +44,18 @@ type Step = { id: string; version: readonly bigint[]; kind: "write" | "delete"; 
  * | `concurrent-delete` | write v1; delete v3 and write v2 at once; then write v3 | `deleted` |
  */
 export async function checkStore(options: CheckStoreOptions): Promise<void> {
-	if (typeof options !== "object" || options === null || typeof options.store?.advance !== "function") {
+	if (
+		typeof options !== "object" ||
+		options === null ||
+		typeof options.store?.advance !== "function"
+	) {
 		throw new BuryingBeetleError("invalid-options", "checkStore needs { store, scope }");
 	}
 	if (typeof options.scope !== "string" || options.scope === "") {
-		throw new BuryingBeetleError("invalid-options", "checkStore needs a scope nothing else uses");
+		throw new BuryingBeetleError(
+			"invalid-options",
+			"checkStore needs a scope nothing else uses",
+		);
 	}
 	const { store, scope } = options;
 	const run = crypto.randomUUID();
@@ -53,34 +66,79 @@ export async function checkStore(options: CheckStoreOptions): Promise<void> {
 	const send = (step: Step, inScope = scope): Promise<Decision> =>
 		store.advance(
 			{ scope: inScope, id: `${run}:${step.id}`, version: step.version, kind: step.kind },
-			{ ...base, ...step.rules }
+			{ ...base, ...step.rules },
 		);
 
 	async function sequence(check: string, steps: Step[]): Promise<void> {
 		for (const [i, step] of steps.entries()) {
 			const got = await send(step);
 			if (got !== step.expect) {
-				failures.push(`${check}: step ${i + 1} returned ${String(got)}, expected ${step.expect}`);
+				failures.push(
+					`${check}: step ${i + 1} returned ${String(got)}, expected ${step.expect}`,
+				);
 				return;
 			}
 		}
 	}
 
-	const w = (id: string, version: readonly bigint[], expect: Decision, rules?: Partial<Rules>): Step => ({ id, version, kind: "write", expect, rules });
-	const d = (id: string, version: readonly bigint[], expect: Decision, rules?: Partial<Rules>): Step => ({ id, version, kind: "delete", expect, rules });
+	const w = (
+		id: string,
+		version: readonly bigint[],
+		expect: Decision,
+		rules?: Partial<Rules>,
+	): Step => ({ id, version, kind: "write", expect, rules });
+	const d = (
+		id: string,
+		version: readonly bigint[],
+		expect: Decision,
+		rules?: Partial<Rules>,
+	): Step => ({ id, version, kind: "delete", expect, rules });
 	const recreate = { allowRecreate: true };
 
 	await sequence("first-write", [w("first-write", v(1), "apply")]);
-	await sequence("stale-write", [w("stale-write", v(2), "apply"), w("stale-write", v(1), "stale")]);
-	await sequence("equal-version", [w("equal-version", v(1), "apply"), w("equal-version", v(1), "apply")]);
-	await sequence("newer-write", [w("newer-write", v(1), "apply"), w("newer-write", v(2), "apply")]);
-	await sequence("stale-delete", [w("stale-delete", v(5), "apply"), d("stale-delete", v(3), "stale"), w("stale-delete", v(5), "apply")]);
-	await sequence("final-tombstone", [w("final-tombstone", v(1), "apply"), d("final-tombstone", v(2), "apply"), w("final-tombstone", v(3), "deleted")]);
-	await sequence("older-than-tombstone", [d("older-than-tombstone", v(3), "apply"), w("older-than-tombstone", v(2), "deleted", recreate)]);
-	await sequence("recreate", [d("recreate", v(3), "apply"), w("recreate", v(3), "apply", recreate)]);
-	await sequence("delete-missing", [d("delete-missing", v(1), "apply"), w("delete-missing", v(1), "deleted")]);
-	await sequence("tuple-order", [w("tuple-order", v(1, 2), "apply"), w("tuple-order", v(1, 1), "stale"), w("tuple-order", v(2, 0), "apply")]);
-	await sequence("beyond-64-bits", [w("beyond-64-bits", v(2n ** 64n + 1n), "apply"), w("beyond-64-bits", v(2n ** 64n), "stale")]);
+	await sequence("stale-write", [
+		w("stale-write", v(2), "apply"),
+		w("stale-write", v(1), "stale"),
+	]);
+	await sequence("equal-version", [
+		w("equal-version", v(1), "apply"),
+		w("equal-version", v(1), "apply"),
+	]);
+	await sequence("newer-write", [
+		w("newer-write", v(1), "apply"),
+		w("newer-write", v(2), "apply"),
+	]);
+	await sequence("stale-delete", [
+		w("stale-delete", v(5), "apply"),
+		d("stale-delete", v(3), "stale"),
+		w("stale-delete", v(5), "apply"),
+	]);
+	await sequence("final-tombstone", [
+		w("final-tombstone", v(1), "apply"),
+		d("final-tombstone", v(2), "apply"),
+		w("final-tombstone", v(3), "deleted"),
+	]);
+	await sequence("older-than-tombstone", [
+		d("older-than-tombstone", v(3), "apply"),
+		w("older-than-tombstone", v(2), "deleted", recreate),
+	]);
+	await sequence("recreate", [
+		d("recreate", v(3), "apply"),
+		w("recreate", v(3), "apply", recreate),
+	]);
+	await sequence("delete-missing", [
+		d("delete-missing", v(1), "apply"),
+		w("delete-missing", v(1), "deleted"),
+	]);
+	await sequence("tuple-order", [
+		w("tuple-order", v(1, 2), "apply"),
+		w("tuple-order", v(1, 1), "stale"),
+		w("tuple-order", v(2, 0), "apply"),
+	]);
+	await sequence("beyond-64-bits", [
+		w("beyond-64-bits", v(2n ** 64n + 1n), "apply"),
+		w("beyond-64-bits", v(2n ** 64n), "stale"),
+	]);
 	await sequence("expiry-edge", [
 		d("expiry-edge", v(5), "apply", { tombstoneExpiry: 1000, now: 1_000_000 }),
 		w("expiry-edge", v(1), "deleted", { tombstoneExpiry: 1000, now: 1_001_000 }),
@@ -90,24 +148,39 @@ export async function checkStore(options: CheckStoreOptions): Promise<void> {
 	await send(w("shape-mismatch", v(1), "apply"));
 	try {
 		const got = await send(w("shape-mismatch", v(1, 2), "apply"));
-		failures.push(`shape-mismatch: returned ${String(got)}, expected a version-shape-mismatch rejection`);
+		failures.push(
+			`shape-mismatch: returned ${String(got)}, expected a version-shape-mismatch rejection`,
+		);
 	} catch (error) {
 		if (!(error instanceof BuryingBeetleError)) throw error;
-		if (error.code !== "version-shape-mismatch") failures.push(`shape-mismatch: rejected with ${error.code}`);
+		if (error.code !== "version-shape-mismatch")
+			failures.push(`shape-mismatch: rejected with ${error.code}`);
 	}
 
 	await send(w("scopes-apart", v(5), "apply"));
 	const other = await send(w("scopes-apart", v(1), "apply"), `${scope}/other`);
-	if (other !== "apply") failures.push(`scopes-apart: the other scope returned ${String(other)}, expected apply`);
+	if (other !== "apply")
+		failures.push(`scopes-apart: the other scope returned ${String(other)}, expected apply`);
 
-	await Promise.all(Array.from({ length: 20 }, (_, i) => send(w("concurrent-writes", v(20 - i), "apply"))));
-	await sequence("concurrent-writes", [w("concurrent-writes", v(19), "stale"), w("concurrent-writes", v(20), "apply")]);
+	await Promise.all(
+		Array.from({ length: 20 }, (_, i) => send(w("concurrent-writes", v(20 - i), "apply"))),
+	);
+	await sequence("concurrent-writes", [
+		w("concurrent-writes", v(19), "stale"),
+		w("concurrent-writes", v(20), "apply"),
+	]);
 
 	await send(w("concurrent-delete", v(1), "apply"));
-	await Promise.all([send(d("concurrent-delete", v(3), "apply")), send(w("concurrent-delete", v(2), "apply"))]);
+	await Promise.all([
+		send(d("concurrent-delete", v(3), "apply")),
+		send(w("concurrent-delete", v(2), "apply")),
+	]);
 	await sequence("concurrent-delete", [w("concurrent-delete", v(3), "deleted")]);
 
 	if (failures.length > 0) {
-		throw new BuryingBeetleError("nonconformant-store", `store failed ${failures.length} check(s):\n${failures.join("\n")}`);
+		throw new BuryingBeetleError(
+			"nonconformant-store",
+			`store failed ${failures.length} check(s):\n${failures.join("\n")}`,
+		);
 	}
 }

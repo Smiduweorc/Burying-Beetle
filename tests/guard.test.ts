@@ -1,17 +1,31 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 
-import { Guard, MemoryStore, type GuardOptions, type Rules, type Store, type StoreEvent } from "../index.js";
+import {
+	Guard,
+	type GuardOptions,
+	MemoryStore,
+	type Rules,
+	type Store,
+	type StoreEvent,
+} from "../index.js";
 import { refusal } from "./helpers.js";
 
 const store = (): MemoryStore => new MemoryStore({ maxEntries: 100 });
-const guard = (options: Partial<GuardOptions> = {}): Guard => new Guard({ store: store(), now: () => 1_000_000, ...options });
+const guard = (options: Partial<GuardOptions> = {}): Guard =>
+	new Guard({ store: store(), now: () => 1_000_000, ...options });
 const event = { scope: "github", id: "I_1", version: 1, kind: "write" } as const;
 
 /** A store that records what it was sent and answers apply. */
 function spy(): Store & { calls: [StoreEvent, Rules][] } {
 	const calls: [StoreEvent, Rules][] = [];
-	return { calls, advance: async (e, r) => { calls.push([e, r]); return "apply"; } };
+	return {
+		calls,
+		advance: async (e, r) => {
+			calls.push([e, r]);
+			return "apply";
+		},
+	};
 }
 
 test("the defaults are strict: no recreate, no expiry, clock from Date.now", async () => {
@@ -26,13 +40,23 @@ test("the defaults are strict: no recreate, no expiry, clock from Date.now", asy
 
 test("the store receives the event normalized to bigint parts", async () => {
 	const s = spy();
-	await new Guard({ store: s }).advance({ scope: "a", id: "b", version: [3, 4n], kind: "delete" });
+	await new Guard({ store: s }).advance({
+		scope: "a",
+		id: "b",
+		version: [3, 4n],
+		kind: "delete",
+	});
 	assert.deepEqual(s.calls[0]?.[0], { scope: "a", id: "b", version: [3n, 4n], kind: "delete" });
 });
 
 test("the unsafe options reach the store as rules", async () => {
 	const s = spy();
-	await new Guard({ store: s, unsafeAllowRecreate: true, unsafeTombstoneExpiry: 5000, now: () => 7 }).advance(event);
+	await new Guard({
+		store: s,
+		unsafeAllowRecreate: true,
+		unsafeTombstoneExpiry: 5000,
+		now: () => 7,
+	}).advance(event);
 	assert.deepEqual(s.calls[0]?.[1], { allowRecreate: true, tombstoneExpiry: 5000, now: 7 });
 });
 
@@ -54,12 +78,19 @@ test("options are validated", () => {
 		{ store: store(), unsafeAllowRecreation: true },
 	];
 	for (const options of bad) {
-		assert.throws(() => new Guard(options as GuardOptions), refusal("invalid-options"), JSON.stringify(options));
+		assert.throws(
+			() => new Guard(options as GuardOptions),
+			refusal("invalid-options"),
+			JSON.stringify(options),
+		);
 	}
 });
 
 test("a misspelled option is named in the refusal", () => {
-	assert.throws(() => new Guard({ store: store(), unsafeTombstoneExpire: 5 } as never), /unknown key "unsafeTombstoneExpire"/);
+	assert.throws(
+		() => new Guard({ store: store(), unsafeTombstoneExpire: 5 } as never),
+		/unknown key "unsafeTombstoneExpire"/,
+	);
 });
 
 test("events are validated before the store is touched", async () => {
@@ -84,7 +115,11 @@ test("events are validated before the store is touched", async () => {
 		{ ...event, versoin: 1 },
 	];
 	for (const e of bad) {
-		await assert.rejects(g.advance(e as never), refusal("invalid-event"), String(JSON.stringify(e, (_, x) => (typeof x === "bigint" ? `${x}n` : x))));
+		await assert.rejects(
+			g.advance(e as never),
+			refusal("invalid-event"),
+			String(JSON.stringify(e, (_, x) => (typeof x === "bigint" ? `${x}n` : x))),
+		);
 	}
 	assert.equal(s.calls.length, 0);
 });
@@ -92,9 +127,18 @@ test("events are validated before the store is touched", async () => {
 test("versions at the edges are accepted: zero, the largest safe integer, and a bigint beyond it", async () => {
 	const g = guard();
 	assert.equal(await g.advance({ ...event, id: "zero", version: 0 }), "apply");
-	assert.equal(await g.advance({ ...event, id: "max", version: Number.MAX_SAFE_INTEGER }), "apply");
-	assert.equal(await g.advance({ ...event, id: "max", version: BigInt(Number.MAX_SAFE_INTEGER) + 1n }), "apply");
-	assert.equal(await g.advance({ ...event, id: "max", version: Number.MAX_SAFE_INTEGER }), "stale");
+	assert.equal(
+		await g.advance({ ...event, id: "max", version: Number.MAX_SAFE_INTEGER }),
+		"apply",
+	);
+	assert.equal(
+		await g.advance({ ...event, id: "max", version: BigInt(Number.MAX_SAFE_INTEGER) + 1n }),
+		"apply",
+	);
+	assert.equal(
+		await g.advance({ ...event, id: "max", version: Number.MAX_SAFE_INTEGER }),
+		"stale",
+	);
 });
 
 test("a number and the same bigint are the same version", async () => {
@@ -106,7 +150,13 @@ test("a number and the same bigint are the same version", async () => {
 
 test("an error from the store is rethrown unchanged", async () => {
 	const mine = new Error("connection reset");
-	const g = new Guard({ store: { advance: async () => { throw mine; } } });
+	const g = new Guard({
+		store: {
+			advance: async () => {
+				throw mine;
+			},
+		},
+	});
 	await assert.rejects(g.advance(event), (error) => error === mine);
 });
 
@@ -116,7 +166,10 @@ test("a store that answers something other than a decision is nonconformant-stor
 });
 
 test("a clock that returns a non-number is refused rather than written into a tombstone", async () => {
-	await assert.rejects(guard({ now: () => Number.NaN }).advance(event), refusal("invalid-options"));
+	await assert.rejects(
+		guard({ now: () => Number.NaN }).advance(event),
+		refusal("invalid-options"),
+	);
 });
 
 test("unsafeAllowRecreate brings a deleted entity back at or above the delete's version", async () => {

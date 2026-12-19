@@ -19,22 +19,27 @@ export type Version = VersionPart | readonly VersionPart[];
  */
 export function normalize(version: unknown): readonly bigint[] {
 	const parts = Array.isArray(version) ? version : [version];
-	if (parts.length === 0) throw new BuryingBeetleError("invalid-event", "version must not be an empty tuple");
+	if (parts.length === 0)
+		throw new BuryingBeetleError("invalid-event", "version must not be an empty tuple");
 	return parts.map((part: unknown) => {
 		if (typeof part === "bigint") {
-			if (part < 0n) throw new BuryingBeetleError("invalid-event", "version parts must not be negative");
+			if (part < 0n)
+				throw new BuryingBeetleError("invalid-event", "version parts must not be negative");
 			return part;
 		}
 		if (typeof part === "number") {
 			if (!Number.isSafeInteger(part) || part < 0) {
 				throw new BuryingBeetleError(
 					"invalid-event",
-					`version parts must be non-negative safe integers or bigint, received ${String(part)}; pass a bigint for larger values`
+					`version parts must be non-negative safe integers or bigint, received ${String(part)}; pass a bigint for larger values`,
 				);
 			}
 			return BigInt(part);
 		}
-		throw new BuryingBeetleError("invalid-event", `version parts must be numbers or bigints, received ${typeof part}`);
+		throw new BuryingBeetleError(
+			"invalid-event",
+			`version parts must be numbers or bigints, received ${typeof part}`,
+		);
 	});
 }
 

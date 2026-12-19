@@ -1,7 +1,7 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 
-import { MemoryStore, checkStore } from "../index.js";
+import { checkStore, MemoryStore } from "../index.js";
 import { ev, refusal, rules } from "./helpers.js";
 
 test("MemoryStore passes the store contract", async () => {
@@ -9,8 +9,20 @@ test("MemoryStore passes the store contract", async () => {
 });
 
 test("maxEntries is required and must be a positive integer", () => {
-	for (const options of [undefined, {}, { maxEntries: 0 }, { maxEntries: -1 }, { maxEntries: 1.5 }, { maxEntries: Number.POSITIVE_INFINITY }, { maxEntries: "10" }]) {
-		assert.throws(() => new MemoryStore(options as never), refusal("invalid-options"), JSON.stringify(options));
+	for (const options of [
+		undefined,
+		{},
+		{ maxEntries: 0 },
+		{ maxEntries: -1 },
+		{ maxEntries: 1.5 },
+		{ maxEntries: Number.POSITIVE_INFINITY },
+		{ maxEntries: "10" },
+	]) {
+		assert.throws(
+			() => new MemoryStore(options as never),
+			refusal("invalid-options"),
+			JSON.stringify(options),
+		);
 	}
 });
 
@@ -52,7 +64,10 @@ test("when full, expired tombstones are dropped to make room, and live records n
 test("a tombstone exactly at the expiry is not dropped to make room", async () => {
 	const store = new MemoryStore({ maxEntries: 1 });
 	await store.advance({ ...ev(1, "delete"), id: "old" }, rules({ now: 0 }));
-	await assert.rejects(store.advance({ ...ev(1), id: "new" }, rules({ tombstoneExpiry: 100, now: 100 })), refusal("store-full"));
+	await assert.rejects(
+		store.advance({ ...ev(1), id: "new" }, rules({ tombstoneExpiry: 100, now: 100 })),
+		refusal("store-full"),
+	);
 });
 
 test("the same id in two scopes is two entities", async () => {
