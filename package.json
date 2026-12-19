@@ -64,7 +64,7 @@
 		"@types/node": "26.6.12",
 		"fast-check": "^4.11.0",
 		"git-cliff": "^2.14.2",
-		"lefthook": "2.3.2",
+		"lefthook": "2.3.3",
 		"postgres": "^4.1.1",
 		"tsx": "^4.23.15",
 		"typedoc": "^0.28.20",
