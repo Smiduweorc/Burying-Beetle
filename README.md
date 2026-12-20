@@ -2,7 +2,7 @@
 
 ![Burying beetle logo](./assets/logo.png)
 
-Decides, per entity, whether an event is newer than what you already applied, and keeps deleted entities deleted when their events arrive out of order. Works on any event stream: webhooks, queue messages, change-data-capture rows.
+Burying Beetle is a out-of-order stream event handler of sorts for things like webhooks, message queues and change data capture rows. (the original use has changed a lot which is why for a long time there wasn't a real description of what it was.)
 
 Requires Node 26 or later, or Bun. No runtime dependencies.
 
