@@ -62,7 +62,7 @@
 		"@commitlint/cli": "21.3.0",
 		"@commitlint/config-conventional": "21.3.0",
 		"@types/node": "26.6.12",
-		"fast-check": "^4.11.0",
+		"fast-check": "^5.0.1",
 		"git-cliff": "^2.14.2",
 		"lefthook": "2.3.3",
 		"postgres": "^4.1.1",
