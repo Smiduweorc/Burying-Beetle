@@ -6,7 +6,7 @@
 set -eu
 
 name="burying-beetle-pg-$$"
-docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=pg -p 127.0.0.1::5432 postgres:17-alpine >/dev/null
+docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=pg -p 127.0.0.1::5432 postgres:19-alpine >/dev/null
 trap 'docker stop "$name" >/dev/null' EXIT
 
 port="$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')"

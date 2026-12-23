@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { Guard, MemoryStore } from "../index.js";
 
@@ -11,13 +11,14 @@ const events = fc.uniqueArray(
 	}),
 	{ minLength: 1, maxLength: 12, selector: (e) => e.version },
 );
+const endlessNats = fc.iterator(fc.nat(), { minLength: Number.POSITIVE_INFINITY });
 
 test("with recreate allowed and distinct versions, every arrival order ends in the state of the newest event", async () => {
 	await fc.assert(
-		fc.asyncProperty(events, fc.infiniteStream(fc.nat()), async (list, seeds) => {
+		fc.asyncProperty(events, endlessNats, async (list, seeds) => {
 			const shuffled = [...list];
 			for (let i = shuffled.length - 1; i > 0; i--) {
-				const j = seeds.next().value % (i + 1);
+				const j = (seeds.next().value as number) % (i + 1);
 				[shuffled[i], shuffled[j]] = [
 					shuffled[j] as (typeof list)[number],
 					shuffled[i] as (typeof list)[number],
